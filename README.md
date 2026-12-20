@@ -1,79 +1,57 @@
 # PrimeBox
 
-### A live personal-finance product built with AI agents—and deterministic finance.
+### A functional MVP for personal and shared expense management
 
-**[Open PrimeBox](https://primeboxapp.com.br/)** · [Privacy](https://primeboxapp.com.br/privacidade) · [Terms](https://primeboxapp.com.br/termos) · [Public project page](https://github.com/andre-albuquerque-dev/primebox-showcase)
+PrimeBox brings monthly finances into one place: track expenses, plan upcoming payments, review imported transactions, and ask an AI assistant for help. Built for individuals and people managing finances together, it combines a practical financial workflow with careful AI engineering.
 
-PrimeBox is a deployed web application for managing a monthly financial ledger, reviewing upcoming expenses, importing transactions, and planning together with a trusted partner. It is a real product—not a chatbot mockup: the assistant can search the authenticated user's ledger and execute scoped create, update, and delete tools.
+**[Explore PrimeBox](https://primeboxapp.com.br/)** · [Privacy](https://primeboxapp.com.br/privacidade) · [Terms](https://primeboxapp.com.br/termos)
 
-> **Source code is private.** This public repository is a product and engineering case study; it does not contain the application source or development history.
+![PrimeBox landing page showing its monthly financial calendar](images/primebox-landing.png)
 
-## The technical interview
+## What PrimeBox does
 
-### “Where does AI actually help—and what does it not control?”
+- **Organizes your month:** track income, paid and upcoming expenses, installments, and recurring commitments in a calendar-based ledger.
+- **Simplifies imports:** review transactions from supported CSV, XLSX, OFX, TXT, and text-based PDF files before confirming them.
+- **Makes finance conversational:** ask the assistant to find transactions, create or update entries, or summarize your finances.
+- **Supports shared finances:** connect with a partner and use individual or shared views based on consent and visibility settings.
+- **Helps plan ahead:** explore upcoming commitments, registered investments, and compound-interest estimates.
 
-The model interprets natural-language requests and explains results. It does **not** calculate balances, expense totals, investment yields, or cash-flow projections. Those values come from deterministic TypeScript finance engines using decimal arithmetic. The AI calls server-side tools for authorized data and actions; it cannot choose a `userId` or query another user's records.
+## AI built around real financial tools
 
-The application uses the Vercel AI SDK with Groq as its configured model provider. A request requires explicit user consent, a configured model, and a positive token budget. There is no default model or silent provider fallback.
+PrimeBox uses **Vercel AI SDK and Groq** to interpret requests, call server-side tools, and explain results. The assistant works with authenticated, scoped data and can search, create, update, and delete transactions through validated tools.
 
-### “Is this one general-purpose agent?”
+Specialized agent roles separate conversational assistance, import interpretation, behavioral insights, and financial analysis. The model handles language; deterministic TypeScript services and `decimal.js` calculate balances, totals, yields, and projections. This keeps financial arithmetic testable and independent of generated text.
 
-The AI is divided by task rather than asked to do everything:
+## Responsible AI and token efficiency
 
-- **Financial chat agent:** interprets a request and calls Zod-validated tools for ledger search, transaction writes, summaries, investments, and authorized shared views.
-- **Behavioral CFO agent:** turns deterministic facts and projections into bounded, structured explanations and suggestions; it is instructed not to recalculate or promise returns.
-- **Import interpretation:** file parsers handle supported structured formats locally where possible; optional AI classification helps interpret supported text and document inputs. Every import has a review step before it can be committed.
-- **Deterministic analysis agents:** analyze cash flow, recurring expenses, installments, and highlights in code—not by asking the language model to do financial arithmetic.
-- **Background jobs:** Trigger.dev workers support import processing and cached insights when that service is configured and deployed.
+- **On-demand inference:** opening the dashboard does not trigger an LLM call; the assistant responds to explicit user requests.
+- **Controlled consumption:** bounded conversation history, output limits, and tool-loop limits constrain each request.
+- **Concurrency-aware budgets:** an atomic database reservation protects the shared daily token budget when requests arrive simultaneously; usage and outcomes are recorded.
+- **Less unnecessary inference:** local parsing and deterministic calculations handle suitable tasks, and multi-item actions can be grouped into bounded batches.
+- **Visibility:** provider-call outcome and latency metrics support operational monitoring without recording prompts or financial content in metric tags.
 
-This separation keeps language generation useful while preserving a testable source of truth for financial results.
+AI calls require consent, a configured provider, and an enabled budget. Provider quotas and service configuration still apply.
 
-### “What did you do to keep AI usage efficient and bounded?”
+## Security, privacy, and shared access
 
-- The dashboard loads without invoking an LLM; model calls happen only after an explicit user action.
-- Request history, prompt sizes, output tokens, and tool-loop steps are bounded.
-- The server reserves a shared daily token budget atomically before a provider call, then records actual usage or a failed/unknown outcome. Setting `MAX_DAILY_TOKENS=0` disables calls by default.
-- Multi-item writes use bounded batches; known calculations, parsing, and validation stay local.
-- Provider calls record low-cardinality outcome and latency metrics, not prompts, financial content, email addresses, or user IDs.
+- **Session-scoped data:** financial repositories derive identity from the authenticated server session; the model cannot choose the user whose records it accesses.
+- **Controlled sharing:** individual and joint views honor consent and configured visibility, with server-side authorization for sensitive operations.
+- **Validated boundaries:** Zod schemas, rate limiting, upload validation, sanitization, and bounded inputs protect application and assistant workflows.
+- **Concurrent operations:** database constraints and transactions protect critical state changes; atomic reservations coordinate the AI budget across requests.
+- **Privacy by design:** provider requests minimize context and sanitize detectable identifiers, while consent and revocation are handled server-side.
 
-The budget complements, but does not replace, the provider's own rate and spending limits.
+## AI-assisted engineering
 
-### “Where are RAG and MCP in the architecture?”
+Project-specific **agent skills** guide development across MongoDB isolation, token FinOps, privacy, Brazilian financial calculations, reconciliation, TypeScript, and human approval checkpoints. These skills are used in the development workflow; they are not presented as dynamic features of the end-user assistant.
 
-**RAG:** the data layer defines a 768-dimension MongoDB Atlas vector-search path that scopes knowledge retrieval to the authenticated user. Atlas index provisioning is required, and this retrieval path is not represented as an active production assistant feature. The shipped chat flow primarily uses explicit, scoped financial tools; this distinction avoids claiming that a configured schema equals a deployed RAG system.
+The data layer also includes a user-scoped MongoDB Atlas vector-search path as a foundation for retrieval-augmented generation. It requires index provisioning and is not presented as an active production RAG feature. The application currently uses server-side AI SDK tools rather than exposing financial data through an MCP server.
 
-**MCP:** PrimeBox does not currently expose an MCP server or connect external MCP clients to financial data. The in-app assistant uses server-side AI SDK tools instead. That is a deliberate security boundary: adding MCP would require the same session-derived identity, consent, per-user scope, validation, and write safeguards—not a shortcut around them.
-
-### “How do concurrent requests and shared accounts stay isolated?”
-
-- Each financial repository is constructed from the authenticated server session; callers and model-generated arguments cannot select another user's identity.
-- MongoDB queries, vector retrieval, imports, and shared views enforce user scope in the repository layer.
-- Shared access follows explicit, versioned consent and configured visibility. Sensitive writes use server-side authorization; transactions and database constraints protect critical state changes.
-- Token reservations use an atomic database update, so simultaneous requests cannot each spend the same remaining daily budget.
-- Input schemas, unambiguous record matching, idempotency checks, rate limits, and bounded request sizes protect write and import boundaries.
-
-Privacy is part of the design: the app asks for AI consent, sanitizes detectable identifiers before provider calls, minimizes the context sent, and keeps financial data out of public AI controls. These controls are not a claim of legal certification; operational security and provider terms still need review.
-
-### “How did you guide AI-assisted development?”
-
-The repository includes focused, project-specific agent skills under `.github/skills/`. They give coding agents concrete guardrails for MongoDB scope isolation, token budgets, LGPD/privacy review, Brazilian financial calculations, transaction reconciliation, TypeScript, and human approval checkpoints. These are development instructions for agents—not end-user skills or a claim that the financial assistant dynamically loads skills.
-
-## Product capabilities
-
-- Monthly ledger for paid, scheduled, recurring, and installment transactions.
-- Review-first imports for supported CSV, XLSX, OFX, TXT, and text-based PDF inputs; no OCR.
-- Individual and consent-based shared financial views.
-- Transaction tools through the assistant, plus deterministic cash-flow and investment calculations.
-- Responsive web app with authenticated account and profile flows.
-
-PrimeBox does not automatically connect to bank accounts and does not promise financial returns. External services and background processing depend on their deployment configuration.
-
-## Stack
+## Technology
 
 **Next.js App Router · TypeScript · MongoDB/Mongoose · Better Auth · Vercel AI SDK · Groq · Zod · decimal.js · Vitest · Trigger.dev**
 
-## About the project
+Background processing depends on service configuration and deployment. PrimeBox does not automatically connect to bank accounts or promise investment returns.
 
-Designed and built by [André Albuquerque](https://github.com/andre-albuquerque-dev), SDET & QA Lead. PrimeBox demonstrates product engineering across AI orchestration, deterministic financial logic, secure data boundaries, privacy-aware provider use, and testable TypeScript services.
+---
 
-The application source remains private; this public page describes the architecture without exposing code, secrets, or customer data.
+Designed and built by [André Albuquerque](https://github.com/andre-albuquerque-dev). The application source code is private; this repository presents the product and its architecture.
