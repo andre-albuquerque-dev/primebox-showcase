@@ -1,57 +1,50 @@
-# PrimeBox
+<p align="center">
+  <a href="https://www.primeboxapp.com.br"><img src="images/primebox-cover.png" alt="PrimeBox: Fechem o mês no azul." width="760"></a>
+</p>
 
-### A functional MVP for personal and shared expense management
+<h1 align="center">PrimeBox</h1>
 
-PrimeBox brings monthly finances into one place: track expenses, plan upcoming payments, review imported transactions, and ask an AI assistant for help. Built for individuals and people managing finances together, it combines a practical financial workflow with careful AI engineering.
+<p align="center"><b>A spending tracker for one person or a couple.</b><br>
+The month becomes a box: every expense takes a piece of it, in the color of whoever spent it, and the blue is what is left.</p>
 
-**[Explore PrimeBox](https://primeboxapp.com.br/)** · [Privacy](https://primeboxapp.com.br/privacidade) · [Terms](https://primeboxapp.com.br/termos)
+<p align="center"><a href="https://www.primeboxapp.com.br"><b>Open the live app</b></a> · <a href="https://www.primeboxapp.com.br/privacidade">Privacy</a> · <a href="https://www.primeboxapp.com.br/termos">Terms</a></p>
 
-![PrimeBox landing page showing its monthly financial calendar](images/primebox-landing.png)
+## See it
 
-## What PrimeBox does
+<p align="center"><img src="images/computador.png" alt="Desktop dashboard: the month as a box, split by person and category, with the amount left in blue" width="760"></p>
 
-- **Organizes your month:** track income, paid and upcoming expenses, installments, and recurring commitments in a calendar-based ledger.
-- **Simplifies imports:** review transactions from supported CSV, XLSX, OFX, TXT, and text-based PDF files before confirming them.
-- **Makes finance conversational:** ask the assistant to find transactions, create or update entries, or summarize your finances.
-- **Supports shared finances:** connect with a partner and use individual or shared views based on consent and visibility settings.
-- **Helps plan ahead:** explore upcoming commitments, registered investments, and compound-interest estimates.
+<p align="center">
+  <img src="images/celular-claro.png" alt="Mobile dashboard, light theme" width="250">
+  <img src="images/celular-escuro.png" alt="Mobile dashboard, dark theme" width="250">
+</p>
 
-## AI built around real financial tools
+<p align="center"><sub>Screens with made-up demo data. The product is in Brazilian Portuguese.</sub></p>
 
-PrimeBox uses **Vercel AI SDK and Groq** to interpret requests, call server-side tools, and explain results. The assistant works with authenticated, scoped data and can search, create, update, and delete transactions through validated tools.
+## What it does
 
-Specialized agent roles separate conversational assistance, import interpretation, behavioral insights, and financial analysis. The model handles language; deterministic TypeScript services and `decimal.js` calculate balances, totals, yields, and projections. This keeps financial arithmetic testable and independent of generated text.
+- **One screen for the month.** Add an expense and it is counted right away. Past and future months work the same way, with recurring entries and installments already placed.
+- **Two people, three views.** After both agree to connect, each one sees the month together or separately. Private accounts stay out of the other person's screen, and either one can end the connection.
+- **An assistant that thinks with your numbers.** Compare months, plan a goal, decide on a purchase, split the bills, or add and edit entries by asking.
+- **Worth knowing.** Overdue bills, what is due this week, a category above its usual, a month heading into the red.
+- **File reading.** XLSX, CSV, PDF, OFX, TXT and MD, up to 5 MB, with a review step before anything is saved.
+- **Interest calculator.** Today's Selic rate from the Brazilian Central Bank, goals, debt payoff, cash versus installments.
 
-## Responsible AI and token efficiency
+It does not connect to banks or move money.
 
-- **On-demand inference:** opening the dashboard does not trigger an LLM call; the assistant responds to explicit user requests.
-- **Controlled consumption:** bounded conversation history, output limits, and tool-loop limits constrain each request.
-- **Concurrency-aware budgets:** an atomic database reservation protects the shared daily token budget when requests arrive simultaneously; usage and outcomes are recorded.
-- **Less unnecessary inference:** local parsing and deterministic calculations handle suitable tasks, and multi-item actions can be grouped into bounded batches.
-- **Visibility:** provider-call outcome and latency metrics support operational monitoring without recording prompts or financial content in metric tags.
+## Engineering choices
 
-AI calls require consent, a configured provider, and an enabled budget. Provider quotas and service configuration still apply.
+| Choice | Why |
+|---|---|
+| Simple notes and monthly totals are answered by the app's own code; only the rest goes to a model, with consent | Fewer tokens, faster answers |
+| Money is stored in integer cents and calculated with `decimal.js` | A model never does the arithmetic |
+| Every read and write of financial data is scoped to the session's user | The model cannot choose whose records it touches |
+| Input is validated with Zod, and files with scripts, macros or embedded objects are refused | File content is data, never instructions |
+| Related writes run in MongoDB transactions, under a strict Content Security Policy | Consistent data and a smaller attack surface |
 
-## Security, privacy, and shared access
+## Stack
 
-- **Session-scoped data:** financial repositories derive identity from the authenticated server session; the model cannot choose the user whose records it accesses.
-- **Controlled sharing:** individual and joint views honor consent and configured visibility, with server-side authorization for sensitive operations.
-- **Validated boundaries:** Zod schemas, rate limiting, upload validation, sanitization, and bounded inputs protect application and assistant workflows.
-- **Concurrent operations:** database constraints and transactions protect critical state changes; atomic reservations coordinate the AI budget across requests.
-- **Privacy by design:** provider requests minimize context and sanitize detectable identifiers, while consent and revocation are handled server-side.
-
-## AI-assisted engineering
-
-Project-specific **agent skills** guide development across MongoDB isolation, token FinOps, privacy, Brazilian financial calculations, reconciliation, TypeScript, and human approval checkpoints. These skills are used in the development workflow; they are not presented as dynamic features of the end-user assistant.
-
-The data layer also includes a user-scoped MongoDB Atlas vector-search path as a foundation for retrieval-augmented generation. It requires index provisioning and is not presented as an active production RAG feature. The application currently uses server-side AI SDK tools rather than exposing financial data through an MCP server.
-
-## Technology
-
-**Next.js App Router · TypeScript · MongoDB/Mongoose · Better Auth · Vercel AI SDK · Groq · Zod · decimal.js · Vitest · Trigger.dev**
-
-Background processing depends on service configuration and deployment. PrimeBox does not automatically connect to bank accounts or promise investment returns.
+**Next.js 16 · React 19 · TypeScript · MongoDB · Better Auth · Vercel AI SDK + Groq · Zod · decimal.js · Resend · Trigger.dev · Vitest**
 
 ---
 
-Designed and built by [André Albuquerque](https://github.com/andre-albuquerque-dev). The application source code is private; this repository presents the product and its architecture.
+Designed and built by [André Albuquerque](https://github.com/andre-albuquerque-dev). The source code is private; this repository presents the product and its architecture. All rights reserved.
